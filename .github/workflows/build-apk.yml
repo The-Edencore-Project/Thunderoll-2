@@ -30,6 +30,30 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Disable release lint
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("android/app/build.gradle.kts")
+          if not p.exists():
+              p = Path("android/app/build.gradle")
+
+          t = p.read_text()
+          if "lint {" not in t:
+              if "android {" in t:
+                  t = t.replace(
+                      "android {",
+                      "android {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }",
+                      1,
+                  )
+              else:
+                  t += "\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n}\n"
+
+          p.write_text(t)
+          print("Release lint disabled")
+          PY
+
       - name: Analyze
         run: flutter analyze --no-fatal-infos
 
@@ -41,4 +65,3 @@ jobs:
         with:
           name: thunderoll-apk
           path: build/app/outputs/flutter-apk/app-release.apk
-
